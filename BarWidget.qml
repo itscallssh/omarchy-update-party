@@ -23,6 +23,9 @@ BarWidget {
     bar: root.bar
     text: "\u{F1056}"
     tooltipText: root.service && root.service.current ? strings.t("bar.tooltip").arg(root.service.current) : strings.t("bar.tooltipPlain")
-    onPressed: function (mouseButton) { if (root.service) root.service.manualPlay() }
+    onPressed: function (mouseButton) {
+      if (!root.service) return
+      if (mouseButton === Qt.RightButton) root.service.news(); else root.service.manualPlay()
+    }
   }
 }

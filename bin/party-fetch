@@ -2,7 +2,8 @@
 # party-fetch <version>
 # Gathers what Update Party shows for one Omarchy release and prints it as
 # JSON: the release before it, how many commits and pull requests went in,
-# who made them (busiest first) and the headlines of its news post.
+# who made them (busiest first), the headlines of its news post, and its
+# release notes (every highlight, feature and fix) for What's new.
 #
 # Sources are fixed: api.github.com for omacom/omarchy, and the omarchy.org
 # news post the release links to. Every request has a timeout and a size
@@ -58,8 +59,25 @@ if [[ -n $tag ]]; then
   fi
 fi
 
+# Every line of the release notes, for What's new. A final release often has
+# a short body and leaves the list in its last release candidate, so that is
+# read when the release itself has none (from the list fetched above).
+notes=""; intro=""
+if [[ -n $tag ]]; then
+  body() { jq -r --arg t "$1" '.[] | select(.tag_name == $t) | .body // ""' <<<"$releases" | head -c 300000; }
+  intro=$(body "$tag")
+  if grep -qE '^## (Highlights|Features|Fixes)' <<<"$intro"; then
+    notes=$intro
+  else
+    rc=$(grep -E -- "^${tag//./\\.}-rc[0-9]+$" <<<"$tags" | sort -V | tail -1)
+    [[ -n $rc ]] && notes=$(body "$rc")
+  fi
+fi
+
 jq -n -c --arg version "$version" --arg tag "${tag:-}" --arg previous "${previous#v}" \
   --argjson commits "${commits:-0}" --argjson people "$people" \
   --argjson peopleTotal "${total_people:-0}" --argjson highlights "${highlights:-[]}" \
+  --arg notes "$notes" --arg intro "$intro" \
   '{ version: $version, tag: $tag, previous: $previous, commits: $commits,
-     people: $people, peopleTotal: $peopleTotal, highlights: $highlights }'
+     people: $people, peopleTotal: $peopleTotal, highlights: $highlights,
+     notesMarkdown: $notes, introMarkdown: $intro }'

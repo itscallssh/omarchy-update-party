@@ -1,7 +1,31 @@
 {
-  "bar.tooltip": "پخش جشن Omarchy %1",
+  "bar.tooltip": "پخش جشن Omarchy %1 (کلیک راست: تازه‌ها)",
   "bar.tooltipPlain": "پخش جشن به‌روزرسانی",
-  "demo.commits": { "one": "%1 کامیت", "other": "%1 کامیت" },
-  "demo.greetz": { "one": "به %1 نفری که %2 را ساخت", "other": "به %1 نفری که %2 را ساختند" },
-  "demo.outro": "از %1 لذت ببر"
+  "demo.commits": {
+    "one": "%1 کامیت",
+    "other": "%1 کامیت"
+  },
+  "demo.greetz": {
+    "one": "به %1 نفری که %2 را ساخت",
+    "other": "به %1 نفری که %2 را ساختند"
+  },
+  "demo.outro": "از %1 لذت ببر",
+  "tour.title": "تازه‌های Omarchy %1",
+  "tour.commits": "کامیت",
+  "tour.people": "نفر",
+  "tour.prs": {
+    "one": "%1 درخواست ادغام",
+    "other": "%1 درخواست ادغام"
+  },
+  "tour.thanks": {
+    "one": "ممنون از %1 نفری که %2 را ساخت",
+    "other": "ممنون از %1 نفری که %2 را ساختند"
+  },
+  "tour.thanksPlain": "ممنون از همه‌ی سازندگان %1",
+  "tour.andMore": {
+    "one": "و %1 نفر دیگر",
+    "other": "و %1 نفر دیگر"
+  },
+  "tour.open": "Enter یادداشت کامل انتشار را باز می‌کند: %1",
+  "tour.keys": "← →  جابه‌جایی     Tab  بخش بعد     Esc  بستن"
 }

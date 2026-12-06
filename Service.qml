@@ -36,6 +36,7 @@ Item {
 
   readonly property bool autoPlay: flag("autoPlay", true)
   readonly property bool sound: flag("sound", true)
+  readonly property bool showNews: flag("showNews", true)
   readonly property int volume: Math.max(10, Math.min(100, Number(setting("volume", 60)) || 60))
   readonly property bool reduceMotion: Style.duration(1000) === 0
   readonly property bool sessionLocked: shell ? !!shell.sessionLocked : false
@@ -49,6 +50,9 @@ Item {
   property bool pending: false       // a party is owed and waits for a good moment
   property var release: null         // cleaned release data for `current`
   property bool playing: false
+  property bool touring: false
+  property bool newsWanted: false
+  readonly property bool hasNotes: !!(release && release.notes && release.notes.sections.length)
 
   // ------------------------------------------------------------ version and state
   Process {
@@ -91,7 +95,7 @@ Item {
   FileView {
     id: cacheFile
     path: root.current ? root.stateDir + "/" + root.current + ".json" : ""
-    blockLoading: false
+    blockLoading: true           // small, and fetch() reads it right away
     printErrors: false
   }
   Process {
@@ -102,8 +106,9 @@ Item {
       root.fetching = false
       var raw = null
       try { raw = JSON.parse(fetchOut.text) } catch (e) { raw = null }
+      if (raw && typeof raw === "object") raw.notes = Model.parseNotes(raw.notesMarkdown, raw.introMarkdown)
       root.release = Model.clean(raw, root.current)
-      if (raw && raw.commits > 0) cacheFile.setText(JSON.stringify(root.release) + "\n")
+      if (raw && raw.commits > 0) { var keep = JSON.parse(JSON.stringify(root.release)); keep.schema = 2; cacheFile.setText(JSON.stringify(keep) + "\n") }
       root.tryPlay()
     }
   }
@@ -112,7 +117,7 @@ Item {
     if (!current) return
     var cached = null
     try { cached = JSON.parse(cacheFile.text()) } catch (e) { cached = null }
-    if (cached && cached.version === current && cached.commits > 0) { release = Model.clean(cached, current); tryPlay(); return }
+    if (cached && cached.version === current && cached.commits > 0 && cached.schema === 2) { release = Model.clean(cached, current); tryPlay(); return }
     if (fetching) return
     fetching = true
     fetchProc.running = true
@@ -130,7 +135,7 @@ Item {
   property bool manualWanted: false
   function tryPlay() {
     if (!pending || !release || playing) return
-    if (manualWanted) { manualWanted = false; start(true); return }
+    if (manualWanted) { manualWanted = false; if (newsWanted) { newsWanted = false; pending = false; news() } else start(true); return }
     if (!goodMoment) return
     settle.restart()
   }
@@ -144,12 +149,23 @@ Item {
     stage.begin(release, sound, volume)
     playing = true
   }
-  function stop() { stage.end() }
+  function stop() { if (touring) tour.close(); else { stage.wantTour = false; stage.end() } }
+  function afterParty() {
+    if (stage.wantTour && showNews && hasNotes) { touring = true; tour.begin(release) }
+    else playing = false
+  }
+  // What's new on its own, without the party.
+  function news() {
+    if (playing) return
+    if (release) { if (!hasNotes) return; playing = true; touring = true; tour.begin(release); return }
+    newsWanted = true; pending = true; manualWanted = true; fetch()
+  }
 
   ShellIpc {
     target: "io.github.itscallssh.party"
     function play(): void { root.manualPlay() }
     function stop(): void { root.stop() }
+    function news(): void { root.news() }
   }
   function manualPlay() {
     if (playing) return
@@ -180,7 +196,16 @@ Item {
       id: stage
       anchors.fill: parent
       strings: root.strings
-      onFinished: root.playing = false
+      visible: !root.touring
+      onFinished: root.afterParty()
+    }
+    Tour {
+      id: tour
+      anchors.fill: parent
+      strings: root.strings
+      visible: root.touring
+      hues: stage.pal.hues
+      onClosed: { root.touring = false; root.playing = false }
     }
   }
 }

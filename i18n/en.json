@@ -1,7 +1,31 @@
 {
-  "bar.tooltip": "Play the Omarchy %1 party",
+  "bar.tooltip": "Play the Omarchy %1 party (right click: what's new)",
   "bar.tooltipPlain": "Play the update party",
-  "demo.commits": { "one": "%1 commit", "other": "%1 commits" },
-  "demo.greetz": { "one": "to the %1 person who made %2", "other": "to the %1 people who made %2" },
-  "demo.outro": "have fun with %1"
+  "demo.commits": {
+    "one": "%1 commit",
+    "other": "%1 commits"
+  },
+  "demo.greetz": {
+    "one": "to the %1 person who made %2",
+    "other": "to the %1 people who made %2"
+  },
+  "demo.outro": "have fun with %1",
+  "tour.title": "What's new in Omarchy %1",
+  "tour.commits": "commits",
+  "tour.people": "people",
+  "tour.prs": {
+    "one": "%1 pull request",
+    "other": "%1 pull requests"
+  },
+  "tour.thanks": {
+    "one": "Thanks to the %1 person who made %2",
+    "other": "Thanks to the %1 people who made %2"
+  },
+  "tour.thanksPlain": "Thanks to everyone who made %1",
+  "tour.andMore": {
+    "one": "and %1 more",
+    "other": "and %1 more"
+  },
+  "tour.open": "Enter opens the full release notes: %1",
+  "tour.keys": "← →  move     Tab  next section     Esc  close"
 }

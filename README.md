@@ -1,12 +1,19 @@
 # Update Party
 
-A 16 second demo after every Omarchy update.
+A 16 second demo after every Omarchy update, then everything that is new.
 
 When the shell comes back on a newer Omarchy, every commit of the new
 release flies in and builds the Omarchy mark. On the drop the mark bursts
 into a ring and the version lands. Four headlines of the release go by, and
 then the people who made it get their greetz, flying out of the screen.
 It plays in your theme's colours, to an original chiptune.
+
+Then **What's new** opens: every line of the release notes, a page at a
+time. A cover with the release's own words and its numbers, one card for
+each highlight, then every feature and every fix in two columns with who
+made it and how many pull requests it took, and the thanks to everyone who
+shipped it. For 4.6 that is 18 highlights, 74 features and 56 fixes, and
+none of them is left out.
 
 ![Update Party](preview.png)
 
@@ -28,7 +35,15 @@ or put the party popper on the bar and click it:
 omarchy bar put io.github.itscallssh.party --section right
 ```
 
-Any key or click ends it.
+Any key or click during the party skips to What's new; Esc closes it all.
+In What's new, the arrows, Space, the wheel or a click turn the page, Tab
+jumps to the next section, and Enter on the last page opens the full notes
+on omarchy.org. To open What's new by itself, right click the party popper
+or run:
+
+```bash
+omarchy-shell io.github.itscallssh.party news
+```
 
 ## When it plays
 
@@ -36,14 +51,17 @@ Any key or click ends it.
   The first run only notes the version you are on.
 - It waits while the screen is locked or a window is full screen.
 - It never plays by itself when animations are off.
-- Settings: play after updates, music on or off, and volume.
+- Settings: play after updates, What's new after the party, music on or
+  off, and volume.
 
 ## What it fetches
 
 After an update it asks two places about the new release, and nothing else:
 
 - `api.github.com` for omacom/omarchy: the release before yours, the number
-  of commits between the two, and who wrote them (up to 16 requests).
+  of commits between the two, who wrote them, and the release notes (up to
+  16 requests). When a final release keeps its list in its last release
+  candidate, that candidate's notes are read from the same reply.
 - the omarchy.org news post the release links to, for its headlines.
 
 Every request has a timeout and a size cap, everything is checked before it
@@ -56,8 +74,10 @@ numbers.
 
 - `Service.qml`: when to play, the state file, the overlay window
 - `components/Stage.qml`, `components/Line.qml`: the canvas and the type
+- `components/Tour.qml`: What's new, page by page
 - `Demo.js`: the demo as pure functions of time
-- `Model.js`: versions, the play decision, cleaning fetched data
+- `Model.js`: versions, the play decision, cleaning fetched data, reading
+  the release notes and laying out What's new
 - `bin/party-fetch`: gathers the release data
 - `sound/party.ogg`: the music, made by `tools/music.py` from nothing but numpy
 - `tests/run.mjs`: `node tests/run.mjs`

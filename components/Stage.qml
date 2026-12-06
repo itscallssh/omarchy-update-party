@@ -21,6 +21,7 @@ Item {
   property bool frozen: false        // tools/look.sh sets t itself
   property var lines: ({})
   property var layoutData: null
+  property bool wantTour: true       // Esc skips What's new too; any other key goes to it
   signal finished()
 
   readonly property string pluginDir: Qt.resolvedUrl("..").toString().replace(/^file:\/\//, "").replace(/\/$/, "")
@@ -49,6 +50,7 @@ Item {
     release = next
     layoutData = Demo.layout(next)
     t = 0
+    wantTour = true
     opacity = 1
     running = true
     if (withSound) {
@@ -102,7 +104,10 @@ Item {
     onFinished: { stage.running = false; stage.finished() } }
 
   focus: true
-  Keys.onPressed: function (event) { stage.end(); event.accepted = true }
+  Keys.onPressed: function (event) {
+    if (event.key === Qt.Key_Escape || event.key === Qt.Key_Q) stage.wantTour = false
+    stage.end(); event.accepted = true
+  }
   MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: stage.end() }
 
   // Half resolution, scaled up: soft glow, a quarter of the pixels to fill.

@@ -13,6 +13,7 @@ ShellRoot {
   property var times: []
   property int i: 0
   property var data: null
+  property bool tourMode: false
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("party/i18n") }
   FileView { id: df; path: "@DATA@"; blockLoading: true }
   PanelWindow {
@@ -25,7 +26,8 @@ ShellRoot {
       anchors.fill: parent
       Rectangle { anchors.fill: parent; color: Commons.Color.background }
       Image { id: bgImg; anchors.fill: parent; source: "@BG@" ? "file://@BG@" : ""; fillMode: Image.PreserveAspectCrop; asynchronous: false }
-      Stage { id: stage; anchors.fill: parent; strings: strings }
+      Stage { id: stage; anchors.fill: parent; strings: strings; visible: !root.tourMode }
+      Tour { id: tour; anchors.fill: parent; strings: strings; still: true; visible: root.tourMode; hues: stage.pal.hues }
     }
   }
   Timer {
@@ -33,7 +35,13 @@ ShellRoot {
     onTriggered: {
       root.data = Model.clean(JSON.parse(df.text()), "")
       var spec = "@TIMES@"
-      if (spec === "video") { for (var f = 0; f < Math.ceil(Demo.LENGTH * 60); f++) root.times.push(f / 60) }
+      if (spec.indexOf("tour") === 0) {
+        root.tourMode = true
+        tour.begin(root.data)
+        var rest = spec.slice(4).replace(/^:/, "")
+        if (rest === "all" || rest === "") { for (var q = 0; q < tour.plan.pages.length; q++) root.times.push(q) }
+        else root.times = rest.split(",").map(Number)
+      } else if (spec === "video") { for (var f = 0; f < Math.ceil(Demo.LENGTH * 60); f++) root.times.push(f / 60) }
       else root.times = spec.split(",").map(Number)
       step.start()
     }
@@ -42,7 +50,7 @@ ShellRoot {
     id: step; interval: 1; repeat: false
     onTriggered: {
       if (root.i >= root.times.length) { console.log("LOOK_DONE " + root.i); Qt.quit(); return }
-      stage.show(root.data, root.times[root.i])
+      if (root.tourMode) tour.showPage(root.times[root.i]); else stage.show(root.data, root.times[root.i])
       grabLater.start()
     }
   }
