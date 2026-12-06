@@ -99,7 +99,7 @@ function layout(data) {
       tx: spot.x + (r() - 0.5) * jitter, ty: spot.y + (r() - 0.5) * jitter,
       sx: Math.cos(a) * 1.25, sy: Math.sin(a) * 0.8,                   // start just off screen
       swirl: (r() < 0.5 ? -1 : 1) * (0.25 + r() * 0.35),
-      arrive: arrive, fly: 1.6 + r() * 1.4,                             // beats in the air
+      arrive: arrive, fly: Math.min(1.6 + r() * 1.4, arrive - 4.1),     // beats in the air, none before beat 4
       hue: Math.floor(r() * 6), tw: r() * 6.28, size: 0.7 + r() * 0.6,
       // where it goes in the greetz, on a ring round the mark
       ra: r() * Math.PI * 2, rr: 0.62 + r() * 0.5
@@ -140,8 +140,8 @@ function particleAt(p, b) {
   if (b >= 24 && b < 31.2 && p.hue < 2) {
     var g = smooth((b - 24) / 1.5) * (1 - smooth((b - 30.4) / 0.8))
     var ang = p.ra + (b - 24) * 0.35 * (p.hue ? 1 : -1)
-    x += (Math.cos(ang) * p.rr - x) * g
-    y += (Math.sin(ang) * p.rr * 0.62 - y) * g
+    x += (Math.cos(ang) * p.rr * 0.78 - x) * g
+    y += (Math.sin(ang) * p.rr * 0.78 - y) * g
   }
   return { x: x, y: y, landed: landed }
 }
@@ -157,10 +157,16 @@ function camera(b, W, H) {
     zoom *= 1 - 0.5 * h                 // small, above the headlines
     lift = -0.17 * H * h
   }
-  if (b >= 24) zoom *= 1 - 0.22 * smooth((b - 24) / 1.5) * (1 - smooth((b - 30.5) / 0.7))
+  if (b >= 24 && b < 31.5) {
+    var g = smooth((b - 24) / 0.8) * (1 - smooth((b - 30.4) / 0.8))
+    zoom *= 1 - 0.55 * g                // small, above the names
+    lift = -0.31 * H * g
+  }
   // A turn round the vertical axis while the headlines run, one full turn.
+  // While the headlines run the mark stays square to the screen, so it reads,
+  // and gives a small nod at each new headline.
   var turn = 0
-  if (b >= 16 && b < 24) turn = Math.PI * 2 * smooth((b - 16) / 8)
+  if (b >= 16 && b < 24) zoom *= 1 + 0.06 * Math.exp(-((b - 16) % 2) * 4)
   return { cx: W / 2, cy: H / 2 + lift, s: base * zoom, turn: turn }
 }
 
@@ -223,7 +229,7 @@ function draw(ctx, t, S) {
   }
 
   // The mark's ghost: a faint outline from the start, so the eye knows what is coming.
-  var ghost = smooth((b - 1) / 2) * (1 - smooth((b - 11) / 1.5))
+  var ghost = smooth((b - 3.8) / 1.2) * (1 - smooth((b - 11) / 1.5))   // after the terminal line has gone
   if (ghost > 0) {
     ctx.fillStyle = rgba(pal.fg, 0.05 * ghost * cover)
     for (var gy = 0; gy < 15; gy++) for (var gx = 0; gx < 15; gx++) {
@@ -272,7 +278,7 @@ function draw(ctx, t, S) {
   var flash = (b >= 12 ? Math.exp(-(b - 12) * 6) : 0) + (b >= 31 ? 0.8 * Math.exp(-(b - 31) * 6) : 0)
   if (flash > 0.01) {
     ctx.globalCompositeOperation = "source-over"
-    ctx.fillStyle = rgba(pal.accent, 0.35 * flash * cover)
+    ctx.fillStyle = rgba(pal.accent, (light ? 0.12 : 0.18) * flash * cover)
     ctx.fillRect(0, 0, W, H)
   }
   ctx.globalCompositeOperation = "source-over"
@@ -303,87 +309,117 @@ function typed(text, b, from, to) {
 
 // Every line of type at time t. Each entry: { text, x, y (0-1 of the screen,
 // the line's centre), size (of the screen's height), alpha, color (a
-// palette key), dx (pixels at 1080p, for slides), mono, spacing, bold }.
+// palette key), dx, dy (pixels at 1080p, for slides), mono, spacing, bold }.
 // QML lays a Text item over each slot; slots that are absent are hidden.
+//
+// The party reads as five chapters, named along the bottom so it is always
+// clear what is on screen: the update, every commit, the release, its
+// headlines, and the people who made it.
+var CHAPTERS = [
+  { key: "update", from: 0, to: 4 },
+  { key: "commits", from: 4, to: 12 },
+  { key: "release", from: 12, to: 16 },
+  { key: "news", from: 16, to: 24 },
+  { key: "people", from: 24, to: 31 }
+]
+function chapterAt(b) {
+  for (var i = CHAPTERS.length - 1; i >= 0; i--) if (b >= CHAPTERS[i].from) return b < 31 ? i : -1
+  return 0
+}
+
 function texts(t, data, strings) {
   var b = beat(t), out = {}
   var v = data.version || ""
+  var short = shortVersion(v)
   var cover = 1 - smooth((b - 32.4) / 1.6)
 
-  // Intro: the terminal line.
-  if (b < 4.4) {
-    var fade = 1 - smooth((b - 3.6) / 0.8)
-    var cmd = "$ omarchy update"
-    out.cmd = { text: typed(cmd, b, 0.25, 1.4) + (b < 1.7 && Math.floor(b * 4) % 2 === 0 ? "▌" : ""), x: 0.5, y: 0.46, size: 0.034, alpha: fade, color: "fg", mono: true }
-    if (b >= 1.9) {
-      var line = (data.previous ? data.previous + "  →  " : "") + v
-      out.done = { text: "✓  " + line, x: 0.5, y: 0.53, size: 0.034, alpha: smooth((b - 1.9) / 0.3) * fade, color: "accent", mono: true, dx: 30 * (1 - easeOut((b - 1.9) / 0.4)) }
+  // Where we are: five chapter names along the bottom, the current one lit.
+  var strip = smooth((b - 0.6) / 0.6) * (1 - smooth((b - 30.6) / 0.6))
+  if (strip > 0) {
+    var cur = chapterAt(b)
+    for (var c = 0; c < CHAPTERS.length; c++) {
+      var on = c === cur
+      out["chap" + c] = { text: strings.chapter ? strings.chapter(CHAPTERS[c].key, short) : CHAPTERS[c].key, x: 0.5 + (c - 2) * 0.13, y: 0.955, size: 0.019,
+                          alpha: strip * (on ? 1 : 0.32), color: on ? "accent" : "fg", mono: true, spacing: 2, bold: on }
     }
   }
 
-  // The counter while the commits fly in.
-  if (b >= 4.4 && b < 12 && data.commits > 0) {
-    var a = smooth((b - 4.4) / 0.6) * (1 - smooth((b - 11.6) / 0.4))
-    out.counter = { text: strings.commits(landedCommits(b, data.commits)), x: 0.5, y: 0.9, size: 0.026, alpha: a, color: "fg", mono: true, spacing: 2 }
+  // 1. The update: the terminal line, big and alone.
+  if (b < 4.4) {
+    var fade = 1 - smooth((b - 3.6) / 0.6)
+    var cmd = "$ omarchy update"
+    out.cmd = { text: typed(cmd, b, 0.25, 1.4) + (b < 1.7 && Math.floor(b * 4) % 2 === 0 ? "▌" : ""), x: 0.5, y: 0.44, size: 0.052, alpha: fade, color: "fg", mono: true }
+    if (b >= 1.9) {
+      var line = (data.previous ? shortVersion(data.previous) + "  →  " : "") + short
+      out.done = { text: "✓  " + line, x: 0.5, y: 0.555, size: 0.052, alpha: smooth((b - 1.9) / 0.3) * fade, color: "accent", mono: true, bold: true, dy: 18 * (1 - easeOut((b - 1.9) / 0.4)) }
+    }
   }
 
-  // The drop: the version.
+  // 2. Every commit: the count climbs under the mark as they land.
+  if (b >= 4.4 && b < 12 && data.commits > 0) {
+    var a = smooth((b - 4.4) / 0.6) * (1 - smooth((b - 11.6) / 0.4))
+    out.counter = { text: strings.commits(landedCommits(b, data.commits)), x: 0.5, y: 0.88, size: 0.042, alpha: a, color: "fg", mono: true, bold: true, spacing: 2 }
+  }
+
+  // 3. The release: the version lands on the drop.
   if (b >= 12 && b < 16.2) {
     var u = (b - 12) / 0.35
     var out1 = 1 - smooth((b - 15.4) / 0.7)
     var sc = 1 + 0.18 * (1 - easeOutBack(u))
-    var short = shortVersion(v)
     out.version = { text: short, x: 0.5, y: 0.5, size: 0.30 * sc, alpha: smooth(u * 2) * out1, color: "fg", bold: true }
     var shake = Math.exp(-(b - 12) * 4)
     out.ghostA = { text: short, x: 0.5, y: 0.5, size: 0.30 * sc, alpha: 0.6 * shake * out1, color: "hue0", bold: true, dx: -14 * shake }
     out.ghostB = { text: short, x: 0.5, y: 0.5, size: 0.30 * sc, alpha: 0.6 * shake * out1, color: "hue4", bold: true, dx: 14 * shake }
-    out.word = { text: "OMARCHY", x: 0.5, y: 0.68, size: 0.032, alpha: smooth((b - 12.6) / 0.5) * out1, color: "accent", spacing: 22, bold: true }
+    out.word = { text: "OMARCHY", x: 0.5, y: 0.7, size: 0.036, alpha: smooth((b - 12.6) / 0.5) * out1, color: "accent", spacing: 22, bold: true }
   }
 
-  // Headlines: four, two beats each.
+  // 4. The headlines: one at a time, two beats each, under the mark.
   var heads = (data.highlights || []).slice(0, 4)
   for (var i = 0; i < heads.length; i++) {
     var s = 16 + i * 2, e = s + 2
     if (b < s - 0.05 || b >= e) continue
-    var inU = easeOut((b - s) / 0.35), outU = smooth((b - (e - 0.3)) / 0.3)
-    out.head = { text: heads[i], x: 0.5, y: 0.66, size: 0.064, alpha: smooth((b - s) / 0.2) * (1 - outU), color: "fg", bold: true, dx: 160 * (1 - inU) - 160 * outU }
-    out.index = { text: pad2(i + 1) + " / " + pad2(heads.length), x: 0.5, y: 0.585, size: 0.02, alpha: smooth((b - s) / 0.25) * (1 - outU) * 0.8, color: "accent", mono: true, spacing: 4 }
+    var inU = easeOut((b - s) / 0.35), outU = smooth((b - (e - 0.28)) / 0.28)
+    var ha = smooth((b - s) / 0.2) * (1 - outU)
+    out.head = { text: heads[i], x: 0.5, y: 0.68, size: 0.066, alpha: ha, color: "fg", bold: true, dy: 26 * (1 - inU) - 14 * outU }
+    out.index = { text: pad2(i + 1) + "  /  " + pad2(heads.length), x: 0.5, y: 0.59, size: 0.03, alpha: ha, color: "hue" + i, mono: true, bold: true, spacing: 4 }
   }
 
-  // Greetz.
+  // 5. The people: in tidy rows under the mark, busiest first, one after
+  // another on the beat.
   var people = data.people || []
   if (b >= 24 && b < 31.2 && people.length) {
-    var ga = smooth((b - 24) / 0.4) * (1 - smooth((b - 30.6) / 0.5))
-    out.greet = { text: "GREETZ", x: 0.5, y: 0.1, size: 0.03, alpha: ga, color: "accent", spacing: 18, bold: true }
-    out.greetSub = { text: strings.greetz(data.peopleTotal || people.length, shortVersion(v)), x: 0.5, y: 0.145, size: 0.019, alpha: ga * 0.85, color: "fg", mono: true }
-    out.names = flyingNames(b, people)
+    var ga = smooth((b - 24.2) / 0.4) * (1 - smooth((b - 30.6) / 0.5))
+    out.greet = { text: "GREETZ", x: 0.5, y: 0.39, size: 0.034, alpha: ga, color: "accent", spacing: 18, bold: true }
+    out.greetSub = { text: strings.greetz(data.peopleTotal || people.length, short), x: 0.5, y: 0.432, size: 0.022, alpha: ga * 0.85, color: "fg", mono: true }
+    out.names = nameGrid(b, people)
+    var total = Math.max(data.peopleTotal || 0, people.length), shown = Math.min(people.length, NAME_SLOTS)
+    if (total > shown) out.more = { text: strings.more ? strings.more(total - shown) : "+" + (total - shown), x: 0.5, y: 0.885, size: 0.02, alpha: smooth((b - 29.2) / 0.4) * ga * 0.75, color: "fg", mono: true }
   }
 
   // The end.
   if (b >= 31) {
-    out.outro = { text: strings.outro(shortVersion(v)), x: 0.5, y: 0.86, size: 0.03, alpha: smooth((b - 31.3) / 0.5) * cover, color: "fg", mono: true, spacing: 3 }
+    out.outro = { text: strings.outro(short), x: 0.5, y: 0.83, size: 0.046, alpha: smooth((b - 31.3) / 0.5) * cover, color: "fg", mono: true, bold: true, spacing: 3 }
   }
   return out
 }
 
-// Names leave a point in the middle and fly past the viewer, a few at a time.
-var NAME_SLOTS = 28
-function flyingNames(b, people) {
-  var list = [], gap = 0.18, life = 2.6
-  var r = rand(77)
-  var angles = []
-  for (var i = 0; i < people.length; i++) angles.push(r() * Math.PI * 2)
-  for (var j = 0; j < people.length; j++) {
-    var born = 24.2 + j * gap
-    if (born > 30.4) break
-    var u = (b - born) / life
-    if (u < 0 || u > 1) continue
-    var z = 1 - u * 0.92                                // far to near
-    var reach = 0.15 / z
-    var x = 0.5 + Math.cos(angles[j]) * reach * 0.75
-    var y = 0.5 + Math.sin(angles[j]) * reach * 0.55
-    var a = smooth(u / 0.25) * (1 - smooth((u - 0.75) / 0.25))
-    list.push({ text: people[j], x: x, y: y, size: 0.017 / Math.sqrt(z) * (0.6 + 0.4 / z), alpha: a, color: "hue" + (j % 6), mono: true, slot: j % NAME_SLOTS })
+// The people as a grid: five columns, seven rows, filled row by row. The
+// first row (the busiest five) is a little bigger.
+var NAME_SLOTS = 35
+var NAME_COLS = 5
+function nameGrid(b, people) {
+  var list = []
+  var n = Math.min(people.length, NAME_SLOTS)
+  for (var j = 0; j < n; j++) {
+    var row = Math.floor(j / NAME_COLS), col = j % NAME_COLS
+    var inRow = Math.min(NAME_COLS, n - row * NAME_COLS)
+    var born = 24.4 + j * 0.13
+    var u = clamp((b - born) / 0.35, 0, 1)
+    if (u <= 0) continue
+    var a = smooth(u) * (1 - smooth((b - 30.5) / 0.5))
+    list.push({ text: people[j], x: 0.5 + (col - (inRow - 1) / 2) * 0.155, y: 0.495 + row * 0.054,
+                size: row === 0 ? 0.029 : 0.023, alpha: a, color: "hue" + (j % 6), mono: true, bold: row === 0,
+                dy: 14 * (1 - easeOut(u)), room: 0.145, slot: j })
   }
   return list
 }

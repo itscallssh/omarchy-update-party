@@ -2,10 +2,12 @@
 
 A 16 second demo after every Omarchy update, then everything that is new.
 
-When the shell comes back on a newer Omarchy, every commit of the new
-release flies in and builds the Omarchy mark. On the drop the mark bursts
-into a ring and the version lands. Four headlines of the release go by, and
-then the people who made it get their greetz, flying out of the screen.
+When the shell comes back on a newer Omarchy, the party plays in five
+chapters, named along the bottom of the screen: the update finishes in a
+terminal line, every commit of the new release flies in and builds the
+Omarchy mark, the version lands on the drop, four headlines go by one at a
+time, and the people who made it get their greetz in tidy rows, busiest
+first.
 It plays in your theme's colours, to an original chiptune.
 
 Then **What's new** opens: every line of the release notes, a page at a

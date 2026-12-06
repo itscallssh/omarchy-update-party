@@ -19,8 +19,8 @@ Text {
   font.letterSpacing: spec && spec.spacing ? spec.spacing * unit : 0
   horizontalAlignment: Text.AlignHCenter
   // Long headlines shrink to fit the screen.
-  readonly property real room: host ? host.width * 0.88 : 1000
+  readonly property real room: host ? host.width * (spec && spec.room ? spec.room : 0.88) : 1000
   scale: implicitWidth > room ? room / implicitWidth : 1
   x: host && spec ? spec.x * host.width - implicitWidth / 2 + (spec.dx || 0) * unit : 0
-  y: host && spec ? spec.y * host.height - implicitHeight / 2 : 0
+  y: host && spec ? spec.y * host.height - implicitHeight / 2 + (spec.dy || 0) * unit : 0
 }

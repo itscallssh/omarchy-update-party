@@ -27,5 +27,14 @@
     "other": "and %1 more"
   },
   "tour.open": "Enter opens the full release notes: %1",
-  "tour.keys": "← →  move     Tab  next section     Esc  close"
+  "tour.keys": "← →  move     Tab  next section     Esc  close",
+  "demo.more": {
+    "one": "and %1 more",
+    "other": "and %1 more"
+  },
+  "demo.chapter.update": "update",
+  "demo.chapter.commits": "every commit",
+  "demo.chapter.release": "omarchy %1",
+  "demo.chapter.news": "headlines",
+  "demo.chapter.people": "greetz"
 }

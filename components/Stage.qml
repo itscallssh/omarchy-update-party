@@ -82,11 +82,16 @@ Item {
     canvas.requestPaint()
   }
 
-  function num(n) { return Commons.I18n.formatNumber(n) }
+  function num(n) {
+    var s = Commons.I18n.formatNumber(n)
+    return s === String(n) ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : s
+  }
   readonly property var textStrings: ({
     commits: function (n) { return stage.strings ? stage.strings.tn("demo.commits", n).arg(stage.num(n)) : n + " commits" },
     greetz: function (n, v) { return stage.strings ? stage.strings.tn("demo.greetz", n).arg(stage.num(n)).arg(v) : "to the " + n + " people who made " + v },
-    outro: function (v) { return stage.strings ? stage.strings.t("demo.outro").arg(v) : "have fun with " + v }
+    outro: function (v) { return stage.strings ? stage.strings.t("demo.outro").arg(v) : "have fun with " + v },
+    more: function (n) { return stage.strings ? stage.strings.tn("demo.more", n).arg(stage.num(n)) : "and " + n + " more" },
+    chapter: function (key, v) { return stage.strings ? stage.strings.t("demo.chapter." + key).arg(v) : key }
   })
 
   Process { id: audio; running: false }
@@ -127,7 +132,7 @@ Item {
   }
 
   // The type.
-  readonly property var slots: ["cmd", "done", "counter", "ghostA", "ghostB", "version", "word", "index", "head", "greet", "greetSub", "outro"]
+  readonly property var slots: ["cmd", "done", "counter", "ghostA", "ghostB", "version", "word", "index", "head", "greet", "greetSub", "more", "outro", "chap0", "chap1", "chap2", "chap3", "chap4"]
   Repeater {
     model: stage.slots
     Line { spec: stage.lines[modelData] || null; host: stage }

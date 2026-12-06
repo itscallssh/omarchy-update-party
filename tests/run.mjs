@@ -91,11 +91,11 @@ test('texts: each section shows what it should', () => {
   const data = { version: '4.6.0', previous: '4.5.0', commits: 1472, people: ['dhh', 'emirb'], peopleTotal: 94, highlights: ['A', 'B', 'C', 'D'] }
   const at = b => D.texts(b * D.BEAT, data, s)
   assert.ok(at(1).cmd && !at(1).done)
-  assert.match(at(2.5).done.text, /4\.5\.0 {2}→ {2}4\.6\.0/)
+  assert.match(at(2.5).done.text, /4\.5 {2}→ {2}4\.6$/)
   assert.equal(at(11.9).counter.text, '1472 commits')
   assert.equal(at(13).version.text, '4.6')
   assert.equal(at(17).head.text, 'A'); assert.equal(at(23).head.text, 'D')
-  assert.equal(at(17).index.text, '01 / 04')
+  assert.equal(at(17).index.text, '01  /  04')
   assert.equal(at(26).greetSub.text, '94 made 4.6')
   assert.ok(at(26).names.length > 0)
   assert.equal(at(32).outro.text, 'fun 4.6')
@@ -192,5 +192,23 @@ test('a final release with no list reads its last release candidate', () => {
   const src = fs.readFileSync(root + 'bin/party-fetch', 'utf8')
   assert.ok(src.includes('-rc[0-9]+$') && src.includes('notesMarkdown'))
   assert.equal(M.parseNotes(final, '').sections.length, 0)
+})
+
+test('the party reads in order: chapters, a clean intro, tidy names', () => {
+  const s = { commits: n => n + ' commits', greetz: (n, v) => n + ' made ' + v, outro: v => 'fun ' + v, chapter: k => k, more: n => '+' + n }
+  const people = Array.from({ length: 60 }, (_, i) => 'person' + i)
+  const data = { version: '4.6.0', previous: '4.5.0', commits: 1472, people, peopleTotal: 94, highlights: ['A', 'B', 'C', 'D'] }
+  const at = b => D.texts(b * D.BEAT, data, s)
+  const lit = b => [0, 1, 2, 3, 4].find(c => at(b)['chap' + c].bold)
+  assert.equal(lit(2), 0); assert.equal(lit(8), 1); assert.equal(lit(13), 2); assert.equal(lit(20), 3); assert.equal(lit(27), 4)
+  // Nothing flies over the terminal line.
+  const L = D.layout(data)
+  for (const p of L.parts) assert.ok(p.arrive - p.fly >= 4.09)
+  // The names: 35 slots in five columns, every one on screen, no two on one spot.
+  const names = at(30).names
+  assert.equal(names.length, 35)
+  assert.equal(new Set(names.map(n => n.x.toFixed(3) + ',' + n.y.toFixed(3))).size, 35)
+  assert.ok(names.every(n => n.x > 0.15 && n.x < 0.85 && n.y > 0.45 && n.y < 0.86))
+  assert.equal(at(30).more.text, '+59')
 })
 console.log('all passed')

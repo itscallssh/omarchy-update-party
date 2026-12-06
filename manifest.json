@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.itscallssh.party",
   "name": "Update Party",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "Saman Shirdel",
   "license": "MIT",
   "description": "A 16 second demo after every Omarchy update, then What's new: every commit of the new release flies in to build the Omarchy mark, the version lands on the drop, the people who made it get their greetz, and then every highlight, feature and fix of the release notes, a page at a time. In your theme's colours, with an original chiptune.",

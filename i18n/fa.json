@@ -27,5 +27,14 @@
     "other": "و %1 نفر دیگر"
   },
   "tour.open": "Enter یادداشت کامل انتشار را باز می‌کند: %1",
-  "tour.keys": "← →  جابه‌جایی     Tab  بخش بعد     Esc  بستن"
+  "tour.keys": "← →  جابه‌جایی     Tab  بخش بعد     Esc  بستن",
+  "demo.more": {
+    "one": "و %1 نفر دیگر",
+    "other": "و %1 نفر دیگر"
+  },
+  "demo.chapter.update": "به‌روزرسانی",
+  "demo.chapter.commits": "همه‌ی کامیت‌ها",
+  "demo.chapter.release": "omarchy %1",
+  "demo.chapter.news": "تیترها",
+  "demo.chapter.people": "سازندگان"
 }
