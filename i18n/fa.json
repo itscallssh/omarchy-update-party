@@ -1,0 +1,7 @@
+{
+  "bar.tooltip": "پخش جشن Omarchy %1",
+  "bar.tooltipPlain": "پخش جشن به‌روزرسانی",
+  "demo.commits": { "one": "%1 کامیت", "other": "%1 کامیت" },
+  "demo.greetz": { "one": "به %1 نفری که %2 را ساخت", "other": "به %1 نفری که %2 را ساختند" },
+  "demo.outro": "از %1 لذت ببر"
+}

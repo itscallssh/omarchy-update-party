@@ -1,0 +1,65 @@
+#!/bin/bash
+# party-fetch <version>
+# Gathers what Update Party shows for one Omarchy release and prints it as
+# JSON: the release before it, how many commits and pull requests went in,
+# who made them (busiest first) and the headlines of its news post.
+#
+# Sources are fixed: api.github.com for omacom/omarchy, and the omarchy.org
+# news post the release links to. Every request has a timeout and a size
+# cap, everything is validated with jq, and nothing downloaded is run.
+# Missing pieces come out empty; the party plays with what it has.
+set -uo pipefail
+
+version=${1:-}
+[[ $version =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?([.-]?(rc|beta|alpha)\.?[0-9]*)?$ ]] || { echo '{}'; exit 0; }
+
+get() { curl -fsSL --proto '=https' --max-time 8 --max-filesize 4000000 -H 'Accept: application/vnd.github+json' "$1" 2>/dev/null; }
+
+releases=$(get "https://api.github.com/repos/omacom/omarchy/releases?per_page=40") || releases='[]'
+jq -e 'type == "array"' >/dev/null 2>&1 <<<"$releases" || releases='[]'
+
+# The tag for this version, and the stable release before it.
+tags=$(jq -r '.[] | select(.draft | not) | .tag_name | select(test("^v[0-9]+\\.[0-9]+(\\.[0-9]+)?(-[a-z]+[0-9]*)?$"))' <<<"$releases")
+want="v${version}"
+tag=$(grep -Fx -- "$want" <<<"$tags" | head -1)
+[[ -z $tag ]] && tag=$(grep -Fx -- "${want%.0}" <<<"$tags" | head -1)
+previous=""
+if [[ -n $tag ]]; then
+  previous=$(awk -v t="$tag" 'found && $0 !~ /-/ { print; exit } $0 == t { found = 1 }' <<<"$tags")
+fi
+
+commits=0; people='[]'; total_people=0
+if [[ -n $tag && -n $previous ]]; then
+  all='[]'
+  for page in $(seq 1 15); do
+    chunk=$(get "https://api.github.com/repos/omacom/omarchy/compare/${previous}...${tag}?per_page=100&page=${page}") || break
+    jq -e '.commits | type == "array"' >/dev/null 2>&1 <<<"$chunk" || break
+    [[ $page == 1 ]] && commits=$(jq '.total_commits // 0 | floor' <<<"$chunk")
+    all=$(jq -c --argjson acc "$all" '$acc + [.commits[] | { login: (.author.login // "") }]' <<<"$chunk")
+    [[ $(jq '.commits | length' <<<"$chunk") -lt 100 ]] && break
+  done
+  ranked=$(jq -c '[.[] | .login | select(test("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")) | select(test("\\[bot\\]|-bot$|^dependabot|^github-actions|^omarchybot$") | not)]
+                 | group_by(.) | map({ login: .[0], n: length }) | sort_by(-.n, .login)' <<<"$all")
+  total_people=$(jq 'length' <<<"$ranked")
+  people=$(jq -c '[.[0:60][] | .login]' <<<"$ranked")
+fi
+
+# Headlines from the news post the release links to.
+highlights='[]'
+if [[ -n $tag ]]; then
+  news=$(jq -r --arg t "$tag" '.[] | select(.tag_name == $t) | .body // ""' <<<"$releases" \
+         | grep -oE 'https://omarchy\.org/news/[0-9]{4}/[0-9]{2}/[a-z0-9-]+/?' | tail -1)
+  if [[ -n $news ]]; then
+    html=$(curl -fsSL --proto '=https' --max-time 8 --max-filesize 3000000 "$news" 2>/dev/null) || html=""
+    highlights=$(grep -oE '<h2[^>]*>[^<]{1,120}</h2>' <<<"$html" | sed -E 's/<[^>]+>//g' \
+      | sed -e 's/&amp;/\&/g' -e "s/&#39;/'/g" -e 's/&rsquo;/’/g' -e 's/&quot;/"/g' \
+      | awk '/^(More hardware|More features|Fixes|Explore)$/ { exit } { print }' \
+      | jq -R -s -c 'split("\n") | map(select(length > 0 and length <= 44)) | .[0:6]')
+  fi
+fi
+
+jq -n -c --arg version "$version" --arg tag "${tag:-}" --arg previous "${previous#v}" \
+  --argjson commits "${commits:-0}" --argjson people "$people" \
+  --argjson peopleTotal "${total_people:-0}" --argjson highlights "${highlights:-[]}" \
+  '{ version: $version, tag: $tag, previous: $previous, commits: $commits,
+     people: $people, peopleTotal: $peopleTotal, highlights: $highlights }'

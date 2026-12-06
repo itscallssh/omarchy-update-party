@@ -1,0 +1,7 @@
+{
+  "bar.tooltip": "Play the Omarchy %1 party",
+  "bar.tooltipPlain": "Play the update party",
+  "demo.commits": { "one": "%1 commit", "other": "%1 commits" },
+  "demo.greetz": { "one": "to the %1 person who made %2", "other": "to the %1 people who made %2" },
+  "demo.outro": "have fun with %1"
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.itscallssh.party",
+  "name": "Update Party",
+  "version": "1.0.0",
+  "author": "Saman Shirdel",
+  "license": "MIT",
+  "description": "A 16 second demo after every Omarchy update: each commit of the new release flies in to build the Omarchy mark, the version lands on the drop, the headlines go by, and the people who made it get their greetz. In your theme's colours, with an original chiptune.",
+  "kinds": ["service", "bar-widget"],
+  "entryPoints": { "service": "Service.qml", "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Update Party",
+    "description": "Click to play the party for the Omarchy you are running.",
+    "category": "Fun",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": { "autoPlay": true, "sound": true, "volume": 60 },
+    "schema": [
+      { "key": "autoPlay", "type": "boolean", "label": "Play after updates", "defaultValue": true,
+        "description": "Play once when the shell comes back on a newer Omarchy. It waits while the screen is locked or a window is full screen, and stays off when animations are off." },
+      { "key": "sound", "type": "boolean", "label": "Music", "defaultValue": true, "description": "Play the chiptune with it." },
+      { "key": "volume", "type": "integer", "label": "Volume", "defaultValue": 60, "min": 10, "max": 100, "step": 10, "description": "How loud the music plays." }
+    ]
+  }
+}
